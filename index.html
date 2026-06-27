@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="he" dir="rtl">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>ZiliPacker — Travel Packing Checklist</title>
+<title>ZiliPacker — רשימת אריזה</title>
 <style>
   :root {
     --bg: #0f172a;
@@ -20,13 +20,13 @@
   * { box-sizing: border-box; }
   body {
     margin: 0;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Hebrew", sans-serif;
     background: var(--bg);
     color: var(--text);
     min-height: 100vh;
   }
   header {
-    padding: 20px 16px;
+    padding: 18px 16px;
     text-align: center;
     border-bottom: 1px solid var(--panel-2);
   }
@@ -42,7 +42,7 @@
     margin-bottom: 16px;
   }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-  input[type="text"] {
+  input[type="text"], select {
     flex: 1;
     min-width: 0;
     padding: 10px 12px;
@@ -51,8 +51,9 @@
     border-radius: 8px;
     color: var(--text);
     font-size: 1rem;
+    font-family: inherit;
   }
-  input[type="text"]:focus { outline: 2px solid var(--accent-dim); }
+  input[type="text"]:focus, select:focus { outline: 2px solid var(--accent-dim); }
   button {
     padding: 10px 14px;
     border: none;
@@ -62,120 +63,245 @@
     font-weight: 600;
     cursor: pointer;
     font-size: 0.95rem;
+    font-family: inherit;
   }
   button:hover { background: var(--accent); }
   button.ghost {
     background: transparent;
     color: var(--muted);
     border: 1px solid #334155;
+    font-weight: 500;
   }
   button.ghost:hover { color: var(--text); border-color: var(--accent-dim); }
   button.danger { background: transparent; color: var(--danger); border: 1px solid #5b2330; }
   button.danger:hover { background: #2a1318; }
-  .trip-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .trip-head h2 { margin: 0; font-size: 1.2rem; }
-  .progress-wrap { margin: 12px 0 4px; }
+
+  /* toolbar */
+  .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .trip-title { margin: 0; font-size: 1.3rem; }
+  .bar-actions { display: flex; gap: 8px; }
+  .bar-actions button { padding: 8px 12px; font-size: 0.85rem; }
+
+  /* progress */
+  .progress-wrap { margin: 6px 0; }
+  .progress-wrap.big { margin: 12px 0 18px; }
   .progress-bar { height: 8px; background: var(--panel-2); border-radius: 99px; overflow: hidden; }
   .progress-fill { height: 100%; width: 0; background: var(--ok); transition: width 0.2s; }
-  .progress-label { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
-  ul.items { list-style: none; margin: 12px 0 0; padding: 0; }
+  .progress-label { font-size: 0.82rem; color: var(--muted); margin-top: 5px; }
+
+  /* lists */
+  .list-card { padding: 14px 16px; }
+  .list-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .list-title { margin: 0; font-size: 1.1rem; }
+  .list-badge { font-size: 0.8rem; color: var(--muted); background: var(--panel-2); padding: 2px 8px; border-radius: 99px; }
+  ul.items { list-style: none; margin: 10px 0; padding: 0; }
   ul.items li {
-    display: flex; align-items: center; gap: 10px;
-    padding: 10px 8px;
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 4px;
     border-bottom: 1px solid var(--panel-2);
+    background: var(--panel);
   }
   ul.items li:last-child { border-bottom: none; }
-  ul.items input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--ok); cursor: pointer; }
+  ul.items li.dragging { opacity: 0.6; background: var(--panel-2); border-radius: 8px; }
+  ul.items input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--ok); cursor: pointer; flex: none; }
   ul.items .label { flex: 1; }
   ul.items li.done .label { text-decoration: line-through; color: var(--done); }
-  ul.items .del { background: transparent; color: var(--muted); padding: 4px 8px; }
+  .handle {
+    flex: none; cursor: grab; color: var(--muted);
+    font-size: 1.1rem; line-height: 1; padding: 4px 2px;
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  .handle:active { cursor: grabbing; }
+  ul.items .del { flex: none; background: transparent; color: var(--muted); padding: 4px 8px; }
   ul.items .del:hover { color: var(--danger); }
-  .empty { color: var(--muted); text-align: center; padding: 20px; font-size: 0.9rem; }
+  .addrow { margin-top: 6px; }
+  .addrow input { font-size: 0.95rem; }
+  .addrow button { padding: 9px 14px; }
+
+  /* new trip */
+  .seg { display: flex; gap: 8px; margin: 12px 0; }
+  .seg-btn { flex: 1; background: var(--panel-2); color: var(--text); font-weight: 500; border: 1px solid #334155; }
+  .seg-btn:hover { background: #31425c; }
+  .seg-btn.active { background: var(--accent-dim); color: #04222e; border-color: var(--accent-dim); font-weight: 600; }
+  .subchoice { margin: 10px 0; }
+  .field-label { font-size: 0.82rem; color: var(--muted); margin-bottom: 6px; }
+
+  /* history */
+  ul.history { list-style: none; margin: 8px 0 0; padding: 0; }
+  .hist-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 12px 6px; border-bottom: 1px solid var(--panel-2);
+  }
+  .hist-item:last-child { border-bottom: none; }
+  .hist-item.current { background: var(--panel-2); border-radius: 8px; padding-inline: 10px; }
+  .hist-info { min-width: 0; }
+  .hist-name { font-weight: 600; }
+  .hist-name .tag { color: var(--ok); font-size: 0.78rem; font-weight: 500; }
+  .hist-meta { color: var(--muted); font-size: 0.8rem; margin-top: 2px; }
+  .hist-actions { display: flex; gap: 6px; flex: none; }
+  .hist-actions button { padding: 7px 12px; font-size: 0.85rem; }
+
+  .empty { color: var(--muted); text-align: center; padding: 18px; font-size: 0.9rem; }
   .meta { color: var(--muted); font-size: 0.8rem; }
   footer { text-align: center; color: var(--muted); font-size: 0.75rem; padding: 24px 16px; }
-  .hidden { display: none !important; }
 </style>
 </head>
 <body>
 <header>
   <h1><span>Zili</span>Packer</h1>
-  <p>Your pre-travel packing checklist</p>
+  <p>רשימת אריזה לפני טיול</p>
 </header>
 
-<main>
-  <!-- No active trip -->
-  <section id="startCard" class="card">
-    <h2 style="margin-top:0;">Start a new trip</h2>
-    <div class="row">
-      <input type="text" id="tripName" placeholder="e.g. Tokyo, March 2026" />
-      <button id="startTripBtn">Start</button>
-    </div>
-    <p class="meta">Starts a fresh checklist. Your packing list is saved in this browser.</p>
-  </section>
+<main id="app"></main>
 
-  <!-- Active trip -->
-  <section id="tripCard" class="card hidden">
-    <div class="trip-head">
-      <h2 id="tripTitle">Trip</h2>
-      <button class="danger" id="endTripBtn">End trip</button>
-    </div>
-    <div class="progress-wrap">
-      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
-      <div class="progress-label" id="progressLabel">0 of 0 packed</div>
-    </div>
-
-    <div class="row" style="margin-top:14px;">
-      <input type="text" id="itemInput" placeholder="Add an item to pack…" />
-      <button id="addItemBtn">Add</button>
-    </div>
-    <div class="row" style="margin-top:8px;">
-      <button class="ghost" id="loadDefaultsBtn">Add common essentials</button>
-    </div>
-
-    <ul class="items" id="itemList"></ul>
-    <div class="empty hidden" id="emptyMsg">Nothing here yet — add items or load the essentials.</div>
-  </section>
-</main>
-
-<footer>ZiliPacker · data stored locally in your browser</footer>
+<footer>ZiliPacker · הנתונים נשמרים מקומית בדפדפן</footer>
 
 <script>
 (function () {
   "use strict";
 
-  var STORAGE_KEY = "zilipacker.trip";
+  var STORAGE_KEY = "zilipacker.v2";
   var COOKIE_KEY = "zilipacker_trip";
+  var V1_KEY = "zilipacker.trip";
+  var MAX_TRIPS = 10;
+  var COOKIE_MAX = 3900; // stay under the ~4KB cookie ceiling
 
-  var DEFAULTS = [
-    "Passport / ID", "Wallet & cards", "Phone & charger", "Tickets / boarding pass",
-    "Toiletries", "Toothbrush & toothpaste", "Medications", "Underwear", "Socks",
-    "T-shirts", "Pants", "Jacket", "Comfortable shoes", "Sleepwear",
-    "Adapter / power bank", "Headphones", "Sunglasses", "Reusable water bottle"
-  ];
+  // ---- built-in templates (immutable; trips get independent copies) ----
+  var TEMPLATES = {
+    business: {
+      name: "טיול עסקים סטנדרטי",
+      lists: [
+        { key: "suitcase", name: "מזוודה", items: [
+          "פיג'מה", "טי שירט", "גופיות", "מכופתרות", "מכנסיים יפים",
+          "מכנסיים קצרים", "סווטשרטים", "גרביים", "תחתונים", "בגד ים",
+          "בגדי ספורט", "חגורה", "נעליים יפות", "מחברת", "משקפיים ספייר",
+          "כלי רחצה", "תרופות", "כבל הטענה", "מטריה", "אזניות מחשב",
+          "כובע", "כובע צמר", "צעיף", "מעיל", "קרם שיזוף"
+        ] },
+        { key: "bag", name: "תיק גב", items: [
+          "טישו", "מעביר חשמל", "מטען טלפון", "מטען לפטופ", "בטריה לטלפן",
+          "אזניות", "חטיף", "נוירופן", "דרכון", "לפטופ",
+          "טלפון", "ארנק", "משקפי שמש"
+        ] }
+      ]
+    }
+  };
 
-  var trip = null; // { name, created, items: [{id, label, done}] }
+  // ---- state ----
+  var store = { v: 2, activeId: null, trips: [] };
+  var view = "trip";              // "trip" | "new" | "history"
+  var newMode = "template";       // "template" | "copy"
+  var draftName = "";
+  var draftTemplate = "business";
+  var draftCopyId = null;
 
-  // ---- storage (localStorage primary, cookie fallback) ----
-  function saveTrip() {
-    var json = trip ? JSON.stringify(trip) : "";
-    try { localStorage.setItem(STORAGE_KEY, json); } catch (e) {}
-    setCookie(COOKIE_KEY, json ? encodeURIComponent(json) : "", trip ? 365 : -1);
+  // ---- small helpers ----
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function nowISO() { return new Date().toISOString(); }
+  function mk(tag, cls, txt) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (txt != null) e.textContent = txt;
+    return e;
   }
-  function loadTrip() {
+  function byId(id) {
+    for (var i = 0; i < store.trips.length; i++) if (store.trips[i].id === id) return store.trips[i];
+    return null;
+  }
+  function activeTrip() { return byId(store.activeId); }
+  function getList(t, key) {
+    for (var i = 0; i < t.lists.length; i++) if (t.lists[i].key === key) return t.lists[i];
+    return null;
+  }
+  function listDone(L) { var d = 0; L.items.forEach(function (it) { if (it.done) d++; }); return d; }
+  function tripTotals(t) {
+    var d = 0, n = 0;
+    t.lists.forEach(function (L) { n += L.items.length; d += listDone(L); });
+    return { done: d, total: n };
+  }
+  function tripSummary(t) { var x = tripTotals(t); return x.done + "/" + x.total + " ארוז"; }
+  function formatDate(iso) {
+    try { return new Date(iso).toLocaleDateString("he-IL", { day: "numeric", month: "short", year: "numeric" }); }
+    catch (e) { return ""; }
+  }
+  function touch() { var t = activeTrip(); if (t) t.updated = nowISO(); }
+
+  // ---- base64 (UTF-8 safe) for compact cookie ----
+  function b64encode(s) { try { return btoa(unescape(encodeURIComponent(s))); } catch (e) { return ""; } }
+  function b64decode(s) { try { return decodeURIComponent(escape(atob(s))); } catch (e) { return ""; } }
+
+  function compactActive() {
+    var t = activeTrip();
+    if (!t) return "";
+    var o = { i: t.id, n: t.name, y: t.type, c: t.created, u: t.updated, l: [] };
+    t.lists.forEach(function (L) {
+      o.l.push([L.key, L.name, L.items.map(function (it) { return [it.label, it.done ? 1 : 0]; })]);
+    });
+    return b64encode(JSON.stringify(o));
+  }
+  function expandActive(b64) {
+    var json = b64decode(b64);
+    if (!json) return null;
+    var o = JSON.parse(json);
+    var lists = (o.l || []).map(function (L) {
+      return { key: L[0], name: L[1], items: (L[2] || []).map(function (p) {
+        return { id: uid(), label: p[0], done: !!p[1] };
+      }) };
+    });
+    return { id: o.i || uid(), name: o.n, type: o.y, created: o.c, updated: o.u || o.c, lists: lists };
+  }
+
+  // ---- storage ----
+  function save() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); } catch (e) {}
+    var c = compactActive();
+    if (c && c.length <= COOKIE_MAX) setCookie(COOKIE_KEY, c, 365);
+    else setCookie(COOKIE_KEY, "", -1); // can't fit (or no active trip) — clear it
+  }
+  function load() {
     var json = "";
     try { json = localStorage.getItem(STORAGE_KEY) || ""; } catch (e) {}
-    if (!json) {
-      var c = getCookie(COOKIE_KEY);
-      if (c) { try { json = decodeURIComponent(c); } catch (e) { json = ""; } }
+    if (json) {
+      try {
+        var s = JSON.parse(json);
+        if (s && s.v === 2 && s.trips) { store = s; return; }
+      } catch (e) {}
     }
-    if (json) { try { trip = JSON.parse(json); } catch (e) { trip = null; } }
+    // cookie fallback (active trip only)
+    var c = getCookie(COOKIE_KEY);
+    if (c) {
+      var t = null;
+      try { t = expandActive(c); } catch (e) {}
+      if (t) { store = { v: 2, activeId: t.id, trips: [t] }; save(); return; }
+    }
+    // v1 migration (old single-list trip)
+    var old = "";
+    try { old = localStorage.getItem(V1_KEY) || ""; } catch (e) {}
+    if (old) {
+      try {
+        var ot = JSON.parse(old);
+        if (ot && ot.items) {
+          var nt = {
+            id: uid(), name: ot.name || "הטיול שלי", type: "custom",
+            created: ot.created || nowISO(), updated: nowISO(),
+            lists: [
+              { key: "suitcase", name: "מזוודה", items: ot.items.map(function (i) {
+                return { id: uid(), label: i.label, done: !!i.done }; }) },
+              { key: "bag", name: "תיק גב", items: [] }
+            ]
+          };
+          store = { v: 2, activeId: nt.id, trips: [nt] };
+          save();
+          return;
+        }
+      } catch (e) {}
+    }
+    store = { v: 2, activeId: null, trips: [] };
   }
   function setCookie(name, value, days) {
-    var exp = "";
     var d = new Date();
     d.setTime(d.getTime() + days * 86400000);
-    exp = "; expires=" + d.toUTCString();
-    document.cookie = name + "=" + value + exp + "; path=/; SameSite=Lax";
+    document.cookie = name + "=" + value + "; expires=" + d.toUTCString() + "; path=/; SameSite=Lax";
   }
   function getCookie(name) {
     var parts = document.cookie.split("; ");
@@ -186,112 +312,351 @@
     return "";
   }
 
-  // ---- helpers ----
-  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  // ---- trip creation ----
+  function tripFromTemplate(name, key) {
+    var tpl = TEMPLATES[key];
+    if (!tpl) return null;
+    return {
+      id: uid(), name: name || tpl.name, type: key, created: nowISO(), updated: nowISO(),
+      lists: tpl.lists.map(function (L) {
+        return { key: L.key, name: L.name, items: L.items.map(function (lbl) {
+          return { id: uid(), label: lbl, done: false }; }) };
+      })
+    };
+  }
+  function tripFromCopy(name, srcId) {
+    var src = byId(srcId);
+    if (!src) return null;
+    return {
+      id: uid(), name: name || src.name, type: src.type, created: nowISO(), updated: nowISO(),
+      lists: src.lists.map(function (L) {
+        return { key: L.key, name: L.name, items: L.items.map(function (it) {
+          return { id: uid(), label: it.label, done: false }; }) }; // fresh slate: reset packed
+      })
+    };
+  }
+  function addTrip(trip) {
+    store.trips.unshift(trip);
+    store.activeId = trip.id;
+    if (store.trips.length > MAX_TRIPS) store.trips = store.trips.slice(0, MAX_TRIPS);
+    save();
+  }
+  function deleteTrip(id) {
+    store.trips = store.trips.filter(function (t) { return t.id !== id; });
+    if (store.activeId === id) store.activeId = store.trips.length ? store.trips[0].id : null;
+    save();
+    if (!store.trips.length) view = "new";
+    render();
+  }
 
-  function addItem(label) {
+  // ---- item ops (on active trip) ----
+  function toggle(listKey, itemId) {
+    var t = activeTrip(); if (!t) return;
+    var L = getList(t, listKey); if (!L) return;
+    L.items.forEach(function (it) { if (it.id === itemId) it.done = !it.done; });
+    touch(); save(); render();
+  }
+  function addItem(listKey, label) {
     label = (label || "").trim();
-    if (!label || !trip) return;
-    trip.items.push({ id: uid(), label: label, done: false });
-    saveTrip(); render();
+    var t = activeTrip(); if (!label || !t) return;
+    var L = getList(t, listKey); if (!L) return;
+    L.items.push({ id: uid(), label: label, done: false });
+    touch(); save(); render();
+  }
+  function removeItem(listKey, itemId) {
+    var t = activeTrip(); if (!t) return;
+    var L = getList(t, listKey); if (!L) return;
+    L.items = L.items.filter(function (it) { return it.id !== itemId; });
+    touch(); save(); render();
+  }
+  function reorderList(listKey, ids) {
+    var t = activeTrip(); if (!t) return;
+    var L = getList(t, listKey); if (!L) return;
+    var map = {};
+    L.items.forEach(function (it) { map[it.id] = it; });
+    var arr = [];
+    ids.forEach(function (id) { if (map[id]) { arr.push(map[id]); delete map[id]; } });
+    L.items.forEach(function (it) { if (map[it.id]) arr.push(it); }); // safety: keep any stragglers
+    L.items = arr;
+    touch(); save();
+  }
+
+  // ---- drag reorder (pointer events: touch + mouse) ----
+  function startDrag(e, li, ul, listKey) {
+    if (e.button != null && e.button !== 0) return;
+    e.preventDefault();
+    var pid = e.pointerId;
+    li.classList.add("dragging");
+    try { li.setPointerCapture(pid); } catch (err) {}
+
+    function onMove(ev) {
+      var y = ev.clientY;
+      var sibs = Array.prototype.slice.call(ul.querySelectorAll("li:not(.dragging)"));
+      var before = null;
+      for (var i = 0; i < sibs.length; i++) {
+        var r = sibs[i].getBoundingClientRect();
+        if (y < r.top + r.height / 2) { before = sibs[i]; break; }
+      }
+      if (before) ul.insertBefore(li, before);
+      else ul.appendChild(li);
+    }
+    function onUp() {
+      li.classList.remove("dragging");
+      try { li.releasePointerCapture(pid); } catch (err) {}
+      li.removeEventListener("pointermove", onMove);
+      li.removeEventListener("pointerup", onUp);
+      li.removeEventListener("pointercancel", onUp);
+      var ids = Array.prototype.map.call(ul.querySelectorAll("li"), function (n) {
+        return n.getAttribute("data-id");
+      });
+      reorderList(listKey, ids);
+    }
+    li.addEventListener("pointermove", onMove);
+    li.addEventListener("pointerup", onUp);
+    li.addEventListener("pointercancel", onUp);
   }
 
   // ---- rendering ----
-  var el = {
-    startCard: document.getElementById("startCard"),
-    tripCard: document.getElementById("tripCard"),
-    tripName: document.getElementById("tripName"),
-    tripTitle: document.getElementById("tripTitle"),
-    itemInput: document.getElementById("itemInput"),
-    itemList: document.getElementById("itemList"),
-    emptyMsg: document.getElementById("emptyMsg"),
-    progressFill: document.getElementById("progressFill"),
-    progressLabel: document.getElementById("progressLabel")
-  };
-
   function render() {
-    if (!trip) {
-      el.startCard.classList.remove("hidden");
-      el.tripCard.classList.add("hidden");
-      return;
-    }
-    el.startCard.classList.add("hidden");
-    el.tripCard.classList.remove("hidden");
-    el.tripTitle.textContent = trip.name;
-
-    el.itemList.innerHTML = "";
-    var done = 0;
-    trip.items.forEach(function (item) {
-      if (item.done) done++;
-      var li = document.createElement("li");
-      if (item.done) li.className = "done";
-
-      var cb = document.createElement("input");
-      cb.type = "checkbox";
-      cb.checked = item.done;
-      cb.addEventListener("change", function () {
-        item.done = cb.checked; saveTrip(); render();
-      });
-
-      var span = document.createElement("span");
-      span.className = "label";
-      span.textContent = item.label;
-
-      var del = document.createElement("button");
-      del.className = "del";
-      del.textContent = "✕";
-      del.title = "Remove";
-      del.addEventListener("click", function () {
-        trip.items = trip.items.filter(function (x) { return x.id !== item.id; });
-        saveTrip(); render();
-      });
-
-      li.appendChild(cb); li.appendChild(span); li.appendChild(del);
-      el.itemList.appendChild(li);
-    });
-
-    var total = trip.items.length;
-    el.emptyMsg.classList.toggle("hidden", total > 0);
-    var pct = total ? Math.round((done / total) * 100) : 0;
-    el.progressFill.style.width = pct + "%";
-    el.progressLabel.textContent = done + " of " + total + " packed" + (total && done === total ? " — all set! ✈️" : "");
+    var app = document.getElementById("app");
+    app.innerHTML = "";
+    if (view === "new") { app.appendChild(renderNew()); return; }
+    if (view === "history") { app.appendChild(renderHistory()); return; }
+    var t = activeTrip();
+    if (!t) { view = "new"; app.appendChild(renderNew()); return; }
+    app.appendChild(renderTrip(t));
   }
 
-  // ---- events ----
-  document.getElementById("startTripBtn").addEventListener("click", function () {
-    var name = el.tripName.value.trim() || "My trip";
-    trip = { name: name, created: new Date().toISOString(), items: [] };
-    el.tripName.value = "";
-    saveTrip(); render();
-  });
-  el.tripName.addEventListener("keydown", function (e) {
-    if (e.key === "Enter") document.getElementById("startTripBtn").click();
-  });
+  function progressBlock(done, total, big) {
+    var wrap = mk("div", big ? "progress-wrap big" : "progress-wrap");
+    var bar = mk("div", "progress-bar");
+    var fill = mk("div", "progress-fill");
+    fill.style.width = (total ? Math.round(done / total * 100) : 0) + "%";
+    bar.appendChild(fill);
+    wrap.appendChild(bar);
+    if (big) {
+      var done_all = total && done === total;
+      wrap.appendChild(mk("div", "progress-label",
+        done + " מתוך " + total + " ארוזים" + (done_all ? " — הכול ארוז! ✈️" : "")));
+    }
+    return wrap;
+  }
 
-  document.getElementById("addItemBtn").addEventListener("click", function () {
-    addItem(el.itemInput.value); el.itemInput.value = ""; el.itemInput.focus();
-  });
-  el.itemInput.addEventListener("keydown", function (e) {
-    if (e.key === "Enter") document.getElementById("addItemBtn").click();
-  });
+  function renderItem(L, it, ul) {
+    var li = mk("li", it.done ? "done" : "");
+    li.setAttribute("data-id", it.id);
 
-  document.getElementById("loadDefaultsBtn").addEventListener("click", function () {
-    if (!trip) return;
-    var existing = {};
-    trip.items.forEach(function (i) { existing[i.label.toLowerCase()] = true; });
-    DEFAULTS.forEach(function (label) {
-      if (!existing[label.toLowerCase()]) trip.items.push({ id: uid(), label: label, done: false });
+    var handle = mk("span", "handle", "⠿");
+    handle.title = "גרור לשינוי סדר";
+    handle.addEventListener("pointerdown", function (e) { startDrag(e, li, ul, L.key); });
+
+    var cb = mk("input"); cb.type = "checkbox"; cb.checked = it.done;
+    cb.addEventListener("change", function () { toggle(L.key, it.id); });
+
+    var span = mk("span", "label", it.label);
+
+    var del = mk("button", "del", "✕"); del.title = "הסר";
+    del.addEventListener("click", function () { removeItem(L.key, it.id); });
+
+    li.appendChild(handle);
+    li.appendChild(cb);
+    li.appendChild(span);
+    li.appendChild(del);
+    return li;
+  }
+
+  function renderList(L) {
+    var card = mk("section", "card list-card");
+    var head = mk("div", "list-head");
+    head.appendChild(mk("h3", "list-title", L.name));
+    head.appendChild(mk("span", "list-badge", listDone(L) + "/" + L.items.length));
+    card.appendChild(head);
+    card.appendChild(progressBlock(listDone(L), L.items.length, false));
+
+    var ul = mk("ul", "items");
+    ul.setAttribute("data-list", L.key);
+    if (!L.items.length) {
+      card.appendChild(ul);
+      card.appendChild(mk("div", "empty", "אין פריטים ברשימה."));
+    } else {
+      L.items.forEach(function (it) { ul.appendChild(renderItem(L, it, ul)); });
+      card.appendChild(ul);
+    }
+
+    var row = mk("div", "row addrow");
+    var inp = mk("input"); inp.type = "text"; inp.placeholder = "הוסף פריט…";
+    var add = mk("button", null, "הוסף");
+    function doAdd() { if (inp.value.trim()) addItem(L.key, inp.value); }
+    add.addEventListener("click", doAdd);
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") doAdd(); });
+    row.appendChild(inp);
+    row.appendChild(add);
+    card.appendChild(row);
+    return card;
+  }
+
+  function renderTrip(t) {
+    var frag = document.createDocumentFragment();
+
+    var bar = mk("div", "toolbar");
+    bar.appendChild(mk("h2", "trip-title", t.name));
+    var actions = mk("div", "bar-actions");
+    var bNew = mk("button", "ghost", "➕ טיול חדש");
+    bNew.addEventListener("click", function () { startNewTrip(); });
+    var bHist = mk("button", "ghost", "🕘 היסטוריה");
+    bHist.addEventListener("click", function () { view = "history"; render(); });
+    actions.appendChild(bNew);
+    actions.appendChild(bHist);
+    bar.appendChild(actions);
+
+    var card = mk("section", "card");
+    card.appendChild(bar);
+    var totals = tripTotals(t);
+    card.appendChild(progressBlock(totals.done, totals.total, true));
+    frag.appendChild(card);
+
+    t.lists.forEach(function (L) { frag.appendChild(renderList(L)); });
+    return frag;
+  }
+
+  function startNewTrip() {
+    draftName = "";
+    newMode = store.trips.length ? newMode : "template";
+    draftCopyId = store.trips.length ? store.trips[0].id : null;
+    view = "new";
+    render();
+  }
+
+  function renderNew() {
+    var card = mk("section", "card");
+    var h = mk("h2", null, "טיול חדש"); h.style.marginTop = "0";
+    card.appendChild(h);
+
+    card.appendChild(mk("div", "field-label", "שם הטיול"));
+    var nameRow = mk("div", "row");
+    var name = mk("input"); name.type = "text"; name.placeholder = "למשל: לונדון, יולי 2026";
+    name.value = draftName;
+    name.addEventListener("input", function () { draftName = name.value; });
+    nameRow.appendChild(name);
+    card.appendChild(nameRow);
+
+    var seg = mk("div", "seg");
+    var bTpl = mk("button", "seg-btn" + (newMode === "template" ? " active" : ""), "📋 מתבנית");
+    bTpl.addEventListener("click", function () { newMode = "template"; render(); });
+    var bCopy = mk("button", "seg-btn" + (newMode === "copy" ? " active" : ""), "📑 העתקה מטיול");
+    bCopy.addEventListener("click", function () { newMode = "copy"; render(); });
+    seg.appendChild(bTpl);
+    seg.appendChild(bCopy);
+    card.appendChild(seg);
+
+    var sub = mk("div", "subchoice");
+    var canCreate = true;
+    if (newMode === "template") {
+      sub.appendChild(mk("div", "field-label", "בחר תבנית"));
+      var selT = mk("select");
+      for (var key in TEMPLATES) {
+        if (!TEMPLATES.hasOwnProperty(key)) continue;
+        var opt = mk("option", null, TEMPLATES[key].name);
+        opt.value = key;
+        if (key === draftTemplate) opt.selected = true;
+        selT.appendChild(opt);
+      }
+      selT.addEventListener("change", function () { draftTemplate = selT.value; });
+      sub.appendChild(selT);
+    } else {
+      if (!store.trips.length) {
+        sub.appendChild(mk("div", "empty", "אין טיולים קודמים להעתקה."));
+        canCreate = false;
+      } else {
+        sub.appendChild(mk("div", "field-label", "העתק מ:"));
+        var selC = mk("select");
+        if (!draftCopyId) draftCopyId = store.trips[0].id;
+        store.trips.forEach(function (t) {
+          var o = mk("option", null, t.name + " (" + formatDate(t.created) + ")");
+          o.value = t.id;
+          if (t.id === draftCopyId) o.selected = true;
+          selC.appendChild(o);
+        });
+        selC.addEventListener("change", function () { draftCopyId = selC.value; });
+        sub.appendChild(selC);
+      }
+    }
+    card.appendChild(sub);
+
+    var actions = mk("div", "row"); actions.style.marginTop = "14px";
+    if (canCreate) {
+      var create = mk("button", null, "צור טיול");
+      create.addEventListener("click", function () {
+        var nm = draftName.trim();
+        var trip = newMode === "template"
+          ? tripFromTemplate(nm, draftTemplate)
+          : tripFromCopy(nm, draftCopyId);
+        if (!trip) return;
+        addTrip(trip);
+        draftName = "";
+        view = "trip";
+        render();
+      });
+      actions.appendChild(create);
+    }
+    if (activeTrip()) {
+      var cancel = mk("button", "ghost", "ביטול");
+      cancel.addEventListener("click", function () { draftName = ""; view = "trip"; render(); });
+      actions.appendChild(cancel);
+    }
+    card.appendChild(actions);
+    return card;
+  }
+
+  function renderHistory() {
+    var card = mk("section", "card");
+    var head = mk("div", "toolbar");
+    var h = mk("h2", null, "טיולים קודמים"); h.style.margin = "0";
+    var back = mk("button", "ghost", "חזרה");
+    back.addEventListener("click", function () { view = activeTrip() ? "trip" : "new"; render(); });
+    head.appendChild(h);
+    head.appendChild(back);
+    card.appendChild(head);
+
+    if (!store.trips.length) {
+      card.appendChild(mk("div", "empty", "אין טיולים שמורים."));
+      return card;
+    }
+
+    var ul = mk("ul", "history");
+    store.trips.forEach(function (t) {
+      var isActive = t.id === store.activeId;
+      var li = mk("li", "hist-item" + (isActive ? " current" : ""));
+
+      var info = mk("div", "hist-info");
+      var nm = mk("div", "hist-name");
+      nm.appendChild(document.createTextNode(t.name + " "));
+      if (isActive) nm.appendChild(mk("span", "tag", "• פעיל"));
+      var meta = mk("div", "hist-meta", formatDate(t.created) + " · " + tripSummary(t));
+      info.appendChild(nm);
+      info.appendChild(meta);
+
+      var acts = mk("div", "hist-actions");
+      var open = mk("button", null, "פתח");
+      open.addEventListener("click", function () { store.activeId = t.id; save(); view = "trip"; render(); });
+      var del = mk("button", "danger", "מחק");
+      del.addEventListener("click", function () {
+        if (confirm('למחוק את הטיול "' + t.name + '"?')) deleteTrip(t.id);
+      });
+      acts.appendChild(open);
+      acts.appendChild(del);
+
+      li.appendChild(info);
+      li.appendChild(acts);
+      ul.appendChild(li);
     });
-    saveTrip(); render();
-  });
-
-  document.getElementById("endTripBtn").addEventListener("click", function () {
-    if (!confirm("End this trip and clear the checklist?")) return;
-    trip = null; saveTrip(); render();
-  });
+    card.appendChild(ul);
+    return card;
+  }
 
   // ---- init ----
-  loadTrip();
+  load();
+  view = activeTrip() ? "trip" : "new";
   render();
 })();
 </script>

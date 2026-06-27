@@ -10,13 +10,21 @@ fresh checklist, add the things you need to pack, and tick them off as you go.
   reload doesn't lose progress.
 
 ## How it works
-- **Storage:** the active trip is saved under localStorage key `zilipacker.trip`. If
-  localStorage is unavailable, it falls back to a cookie (`zilipacker_trip`). Ending a trip
-  clears both.
-- **Trip shape:** `{ name, created (ISO), items: [{ id, label, done }] }`.
-- **Essentials:** a built-in `DEFAULTS` list (passport, charger, toiletries…) can be added
-  with one click; duplicates (case-insensitive) are skipped.
-- **Progress:** a bar shows `done / total` packed.
+- **Language:** Hebrew UI, right-to-left.
+- **Two lists per trip:** every trip has a **מזוודה** (suitcase) list and a **תיק גב** (bag)
+  list. Items can be checked off, removed (this trip only), added, and **drag-reordered**
+  (pointer events — works on touch and mouse).
+- **Storage:** localStorage key `zilipacker.v2` holds the whole history. The cookie
+  `zilipacker_trip` is a fallback that keeps only the **active** trip, base64-compacted to fit
+  the ~4KB cookie ceiling (full history needs localStorage).
+- **Data shape:** `store = { v:2, activeId, trips:[ { id, name, type, created, updated,
+  lists:[ { key, name, items:[ {id,label,done} ] } ] } ] }`; `trips` is newest-first, capped
+  at 10.
+- **New trips:** start from a built-in template (currently *טיול עסקים סטנדרטי*) or as a
+  fresh-slate **copy** of a previous trip (items + placement copied, all reset to unpacked).
+  Templates are immutable; trips always get independent copies.
+- **History:** view any past trip, open it as the active one, or delete it.
+- **Progress:** an overall bar (`done מתוך total`) plus a per-list badge and bar.
 
 ## Project layout
 - `index.html` — entire app (markup, styles, logic) in one self-contained file.
@@ -26,10 +34,13 @@ fresh checklist, add the things you need to pack, and tick them off as you go.
 > justify it.
 
 ## Roadmap ideas (not built yet)
-- Keep a history of past trips instead of only the active one.
-- Categories / sections (clothes, electronics, documents).
-- Export / import a list; shareable templates.
-- Reorder items; reusable per-trip templates.
+- More trip templates beyond the standard business trip (beach, ski, weekend…).
+- Categories / sections within a list (clothes, electronics, documents).
+- Export / import a trip; shareable templates.
+- Item quantities (e.g. 3 × t-shirt).
+
+Done: per-trip history (up to 10), two lists per trip, drag-reorder, copy-previous-trip,
+template-based creation.
 
 ## Hosting
 Intended for GitHub Pages under user `zilinsky-o`. Once the repo is pushed and Pages is
