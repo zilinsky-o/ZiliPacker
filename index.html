@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ZiliPacker — Travel Packing Checklist</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-2: #273449;
+    --accent: #38bdf8;
+    --accent-dim: #0ea5e9;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --done: #475569;
+    --danger: #f87171;
+    --ok: #34d399;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    padding: 20px 16px;
+    text-align: center;
+    border-bottom: 1px solid var(--panel-2);
+  }
+  header h1 { margin: 0; font-size: 1.6rem; letter-spacing: 0.5px; }
+  header h1 span { color: var(--accent); }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: 0.85rem; }
+  main { max-width: 640px; margin: 0 auto; padding: 16px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--panel-2);
+    border-radius: 12px;
+    padding: 16px;
+    margin-bottom: 16px;
+  }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  input[type="text"] {
+    flex: 1;
+    min-width: 0;
+    padding: 10px 12px;
+    background: var(--panel-2);
+    border: 1px solid #334155;
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 1rem;
+  }
+  input[type="text"]:focus { outline: 2px solid var(--accent-dim); }
+  button {
+    padding: 10px 14px;
+    border: none;
+    border-radius: 8px;
+    background: var(--accent-dim);
+    color: #04222e;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 0.95rem;
+  }
+  button:hover { background: var(--accent); }
+  button.ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid #334155;
+  }
+  button.ghost:hover { color: var(--text); border-color: var(--accent-dim); }
+  button.danger { background: transparent; color: var(--danger); border: 1px solid #5b2330; }
+  button.danger:hover { background: #2a1318; }
+  .trip-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .trip-head h2 { margin: 0; font-size: 1.2rem; }
+  .progress-wrap { margin: 12px 0 4px; }
+  .progress-bar { height: 8px; background: var(--panel-2); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0; background: var(--ok); transition: width 0.2s; }
+  .progress-label { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+  ul.items { list-style: none; margin: 12px 0 0; padding: 0; }
+  ul.items li {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--panel-2);
+  }
+  ul.items li:last-child { border-bottom: none; }
+  ul.items input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--ok); cursor: pointer; }
+  ul.items .label { flex: 1; }
+  ul.items li.done .label { text-decoration: line-through; color: var(--done); }
+  ul.items .del { background: transparent; color: var(--muted); padding: 4px 8px; }
+  ul.items .del:hover { color: var(--danger); }
+  .empty { color: var(--muted); text-align: center; padding: 20px; font-size: 0.9rem; }
+  .meta { color: var(--muted); font-size: 0.8rem; }
+  footer { text-align: center; color: var(--muted); font-size: 0.75rem; padding: 24px 16px; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>Zili</span>Packer</h1>
+  <p>Your pre-travel packing checklist</p>
+</header>
+
+<main>
+  <!-- No active trip -->
+  <section id="startCard" class="card">
+    <h2 style="margin-top:0;">Start a new trip</h2>
+    <div class="row">
+      <input type="text" id="tripName" placeholder="e.g. Tokyo, March 2026" />
+      <button id="startTripBtn">Start</button>
+    </div>
+    <p class="meta">Starts a fresh checklist. Your packing list is saved in this browser.</p>
+  </section>
+
+  <!-- Active trip -->
+  <section id="tripCard" class="card hidden">
+    <div class="trip-head">
+      <h2 id="tripTitle">Trip</h2>
+      <button class="danger" id="endTripBtn">End trip</button>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-label" id="progressLabel">0 of 0 packed</div>
+    </div>
+
+    <div class="row" style="margin-top:14px;">
+      <input type="text" id="itemInput" placeholder="Add an item to pack…" />
+      <button id="addItemBtn">Add</button>
+    </div>
+    <div class="row" style="margin-top:8px;">
+      <button class="ghost" id="loadDefaultsBtn">Add common essentials</button>
+    </div>
+
+    <ul class="items" id="itemList"></ul>
+    <div class="empty hidden" id="emptyMsg">Nothing here yet — add items or load the essentials.</div>
+  </section>
+</main>
+
+<footer>ZiliPacker · data stored locally in your browser</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var STORAGE_KEY = "zilipacker.trip";
+  var COOKIE_KEY = "zilipacker_trip";
+
+  var DEFAULTS = [
+    "Passport / ID", "Wallet & cards", "Phone & charger", "Tickets / boarding pass",
+    "Toiletries", "Toothbrush & toothpaste", "Medications", "Underwear", "Socks",
+    "T-shirts", "Pants", "Jacket", "Comfortable shoes", "Sleepwear",
+    "Adapter / power bank", "Headphones", "Sunglasses", "Reusable water bottle"
+  ];
+
+  var trip = null; // { name, created, items: [{id, label, done}] }
+
+  // ---- storage (localStorage primary, cookie fallback) ----
+  function saveTrip() {
+    var json = trip ? JSON.stringify(trip) : "";
+    try { localStorage.setItem(STORAGE_KEY, json); } catch (e) {}
+    setCookie(COOKIE_KEY, json ? encodeURIComponent(json) : "", trip ? 365 : -1);
+  }
+  function loadTrip() {
+    var json = "";
+    try { json = localStorage.getItem(STORAGE_KEY) || ""; } catch (e) {}
+    if (!json) {
+      var c = getCookie(COOKIE_KEY);
+      if (c) { try { json = decodeURIComponent(c); } catch (e) { json = ""; } }
+    }
+    if (json) { try { trip = JSON.parse(json); } catch (e) { trip = null; } }
+  }
+  function setCookie(name, value, days) {
+    var exp = "";
+    var d = new Date();
+    d.setTime(d.getTime() + days * 86400000);
+    exp = "; expires=" + d.toUTCString();
+    document.cookie = name + "=" + value + exp + "; path=/; SameSite=Lax";
+  }
+  function getCookie(name) {
+    var parts = document.cookie.split("; ");
+    for (var i = 0; i < parts.length; i++) {
+      var kv = parts[i].split("=");
+      if (kv[0] === name) return kv.slice(1).join("=");
+    }
+    return "";
+  }
+
+  // ---- helpers ----
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  function addItem(label) {
+    label = (label || "").trim();
+    if (!label || !trip) return;
+    trip.items.push({ id: uid(), label: label, done: false });
+    saveTrip(); render();
+  }
+
+  // ---- rendering ----
+  var el = {
+    startCard: document.getElementById("startCard"),
+    tripCard: document.getElementById("tripCard"),
+    tripName: document.getElementById("tripName"),
+    tripTitle: document.getElementById("tripTitle"),
+    itemInput: document.getElementById("itemInput"),
+    itemList: document.getElementById("itemList"),
+    emptyMsg: document.getElementById("emptyMsg"),
+    progressFill: document.getElementById("progressFill"),
+    progressLabel: document.getElementById("progressLabel")
+  };
+
+  function render() {
+    if (!trip) {
+      el.startCard.classList.remove("hidden");
+      el.tripCard.classList.add("hidden");
+      return;
+    }
+    el.startCard.classList.add("hidden");
+    el.tripCard.classList.remove("hidden");
+    el.tripTitle.textContent = trip.name;
+
+    el.itemList.innerHTML = "";
+    var done = 0;
+    trip.items.forEach(function (item) {
+      if (item.done) done++;
+      var li = document.createElement("li");
+      if (item.done) li.className = "done";
+
+      var cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.checked = item.done;
+      cb.addEventListener("change", function () {
+        item.done = cb.checked; saveTrip(); render();
+      });
+
+      var span = document.createElement("span");
+      span.className = "label";
+      span.textContent = item.label;
+
+      var del = document.createElement("button");
+      del.className = "del";
+      del.textContent = "✕";
+      del.title = "Remove";
+      del.addEventListener("click", function () {
+        trip.items = trip.items.filter(function (x) { return x.id !== item.id; });
+        saveTrip(); render();
+      });
+
+      li.appendChild(cb); li.appendChild(span); li.appendChild(del);
+      el.itemList.appendChild(li);
+    });
+
+    var total = trip.items.length;
+    el.emptyMsg.classList.toggle("hidden", total > 0);
+    var pct = total ? Math.round((done / total) * 100) : 0;
+    el.progressFill.style.width = pct + "%";
+    el.progressLabel.textContent = done + " of " + total + " packed" + (total && done === total ? " — all set! ✈️" : "");
+  }
+
+  // ---- events ----
+  document.getElementById("startTripBtn").addEventListener("click", function () {
+    var name = el.tripName.value.trim() || "My trip";
+    trip = { name: name, created: new Date().toISOString(), items: [] };
+    el.tripName.value = "";
+    saveTrip(); render();
+  });
+  el.tripName.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") document.getElementById("startTripBtn").click();
+  });
+
+  document.getElementById("addItemBtn").addEventListener("click", function () {
+    addItem(el.itemInput.value); el.itemInput.value = ""; el.itemInput.focus();
+  });
+  el.itemInput.addEventListener("keydown", function (e) {
+    if (e.key === "Enter") document.getElementById("addItemBtn").click();
+  });
+
+  document.getElementById("loadDefaultsBtn").addEventListener("click", function () {
+    if (!trip) return;
+    var existing = {};
+    trip.items.forEach(function (i) { existing[i.label.toLowerCase()] = true; });
+    DEFAULTS.forEach(function (label) {
+      if (!existing[label.toLowerCase()]) trip.items.push({ id: uid(), label: label, done: false });
+    });
+    saveTrip(); render();
+  });
+
+  document.getElementById("endTripBtn").addEventListener("click", function () {
+    if (!confirm("End this trip and clear the checklist?")) return;
+    trip = null; saveTrip(); render();
+  });
+
+  // ---- init ----
+  loadTrip();
+  render();
+})();
+</script>
+</body>
+</html>
