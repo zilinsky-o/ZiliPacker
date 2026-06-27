@@ -154,17 +154,23 @@
 
 <main id="app"></main>
 
-<footer>ZiliPacker · הנתונים נשמרים מקומית בדפדפן</footer>
+<footer>ZiliPacker · הנתונים נשמרים מקומית בדפדפן · <span id="ver"></span></footer>
 
 <script>
 (function () {
   "use strict";
+
+  var APP_VERSION = "0.3.0";
+  var BUILD_DATE = "2026-06-27";
 
   var STORAGE_KEY = "zilipacker.v2";
   var COOKIE_KEY = "zilipacker_trip";
   var V1_KEY = "zilipacker.trip";
   var MAX_TRIPS = 10;
   var COOKIE_MAX = 3900; // stay under the ~4KB cookie ceiling
+
+  // built-in הכנות (preparations) list — also used to backfill older trips
+  var PREP_DEFAULTS = ["ארנק", "בטריה", "צ'ק אין", "ביטוח", "חבילת חול"];
 
   // ---- built-in templates (immutable; trips get independent copies) ----
   var TEMPLATES = {
@@ -182,7 +188,8 @@
           "טישו", "מעביר חשמל", "מטען טלפון", "מטען לפטופ", "בטריה לטלפן",
           "אזניות", "חטיף", "נוירופן", "דרכון", "לפטופ",
           "טלפון", "ארנק", "משקפי שמש"
-        ] }
+        ] },
+        { key: "prep", name: "הכנות", items: PREP_DEFAULTS.slice() }
       ]
     }
   };
@@ -385,10 +392,9 @@
   function startDrag(e, li, ul, listKey) {
     if (e.button != null && e.button !== 0) return;
     e.preventDefault();
-    var pid = e.pointerId;
     li.classList.add("dragging");
-    try { li.setPointerCapture(pid); } catch (err) {}
-
+    // Listen on document, not on `li`: moving `li` in the DOM during the drag
+    // would drop pointer capture mid-gesture (especially on touch) and kill it.
     function onMove(ev) {
       var y = ev.clientY;
       var sibs = Array.prototype.slice.call(ul.querySelectorAll("li:not(.dragging)"));
@@ -402,18 +408,18 @@
     }
     function onUp() {
       li.classList.remove("dragging");
-      try { li.releasePointerCapture(pid); } catch (err) {}
-      li.removeEventListener("pointermove", onMove);
-      li.removeEventListener("pointerup", onUp);
-      li.removeEventListener("pointercancel", onUp);
+      document.removeEventListener("pointermove", onMove);
+      document.removeEventListener("pointerup", onUp);
+      document.removeEventListener("pointercancel", onUp);
       var ids = Array.prototype.map.call(ul.querySelectorAll("li"), function (n) {
         return n.getAttribute("data-id");
       });
       reorderList(listKey, ids);
+      render();
     }
-    li.addEventListener("pointermove", onMove);
-    li.addEventListener("pointerup", onUp);
-    li.addEventListener("pointercancel", onUp);
+    document.addEventListener("pointermove", onMove);
+    document.addEventListener("pointerup", onUp);
+    document.addEventListener("pointercancel", onUp);
   }
 
   // ---- rendering ----
@@ -654,8 +660,31 @@
     return card;
   }
 
+  // Backfill the הכנות list onto trips created before it existed.
+  function ensurePrep() {
+    var changed = false;
+    store.trips.forEach(function (t) {
+      var has = false;
+      t.lists.forEach(function (L) { if (L.key === "prep") has = true; });
+      if (!has) {
+        t.lists.push({ key: "prep", name: "הכנות", items: PREP_DEFAULTS.map(function (lbl) {
+          return { id: uid(), label: lbl, done: false };
+        }) });
+        changed = true;
+      }
+    });
+    if (changed) save();
+  }
+
+  function showVersion() {
+    var v = document.getElementById("ver");
+    if (v) v.textContent = "v" + APP_VERSION + " · " + BUILD_DATE;
+  }
+
   // ---- init ----
   load();
+  ensurePrep();
+  showVersion();
   view = activeTrip() ? "trip" : "new";
   render();
 })();

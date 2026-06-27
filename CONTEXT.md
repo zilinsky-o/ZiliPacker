@@ -11,9 +11,9 @@ fresh checklist, add the things you need to pack, and tick them off as you go.
 
 ## How it works
 - **Language:** Hebrew UI, right-to-left.
-- **Two lists per trip:** every trip has a **מזוודה** (suitcase) list and a **תיק גב** (bag)
-  list. Items can be checked off, removed (this trip only), added, and **drag-reordered**
-  (pointer events — works on touch and mouse).
+- **Three lists per trip:** every trip has a **מזוודה** (suitcase), **תיק גב** (bag), and
+  **הכנות** (preparations) list. Items can be checked off, removed (this trip only), added,
+  and **drag-reordered** (pointer events — works on touch and mouse).
 - **Storage:** localStorage key `zilipacker.v2` holds the whole history. The cookie
   `zilipacker_trip` is a fallback that keeps only the **active** trip, base64-compacted to fit
   the ~4KB cookie ceiling (full history needs localStorage).

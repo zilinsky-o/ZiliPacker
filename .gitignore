@@ -7,3 +7,6 @@ Thumbs.db
 
 # Node (only if tooling is added later)
 node_modules/
+
+# Local design scratch — not deployed to GitHub Pages
+prototypes/

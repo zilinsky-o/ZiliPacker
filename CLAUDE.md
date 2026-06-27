@@ -14,8 +14,9 @@ See [CONTEXT.md](CONTEXT.md) for the full design notes and roadmap.
 ## Data model
 - `store = { v:2, activeId, trips:[ Trip ] }` — `trips` newest-first, capped at 10.
 - `Trip = { id, name, type, created, updated, lists:[ List ] }`.
-- `List = { key, name, items:[ {id, label, done} ] }` — two lists per trip: `suitcase` (מזוודה)
-  and `bag` (תיק גב).
+- `List = { key, name, items:[ {id, label, done} ] }` — three lists per trip: `suitcase`
+  (מזוודה), `bag` (תיק גב), and `prep` (הכנות). `ensurePrep()` backfills `prep` onto trips
+  created before that list existed.
 - `TEMPLATES` (in `index.html`) are immutable built-ins; new trips get independent **copies**,
   so editing a trip never mutates a template. New trips come from a template or a fresh-slate
   copy of a previous trip (items reset to unpacked).
